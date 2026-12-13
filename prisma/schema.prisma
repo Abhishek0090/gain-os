@@ -1,0 +1,435 @@
+// GainOS database schema.
+// Every private record carries userId and is only read through services that scope by the
+// authenticated user. Rows with userId = null (foods, exercises) are shared catalogue data
+// created by the seed script and flagged isSeed = true.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+}
+
+enum DietaryPreference {
+  VEGETARIAN
+  EGGETARIAN
+  NON_VEGETARIAN
+}
+
+enum DietType {
+  VEG
+  EGG
+  NON_VEG
+}
+
+enum FoodCategory {
+  DAIRY
+  GRAINS
+  PULSES
+  PROTEIN
+  FRUITS
+  VEGETABLES
+  NUTS_SEEDS
+  MEAT_EGGS
+  SUPPLEMENTS
+  SNACKS
+  BEVERAGES
+  OTHER
+}
+
+/// What the stored nutrition values refer to.
+enum ServingBasis {
+  PER_100G
+  PER_100ML
+  PER_PIECE
+  PER_SERVING
+}
+
+enum QuantityUnit {
+  G
+  ML
+  PIECE
+  SERVING
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  SNACK
+  DINNER
+}
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  ARMS
+  LEGS
+  CORE
+  FULL_BODY
+  CARDIO
+}
+
+enum Tolerance {
+  GOOD
+  OKAY
+  POOR
+}
+
+enum AIRole {
+  USER
+  ASSISTANT
+}
+
+// ---------- Identity ----------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  passwordHash String
+  onboardedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile         UserProfile?
+  foods           Food[]
+  meals           Meal[]
+  foodEntries     FoodEntry[]
+  weightEntries   WeightEntry[]
+  exercises       Exercise[]
+  workoutPlans    WorkoutPlan[]
+  workouts        Workout[]
+  foodPurchases   FoodPurchase[]
+  monthlyBudgets  MonthlyBudget[]
+  journalEntries  FoodJournal[]
+  aiConversations AIConversation[]
+}
+
+model UserProfile {
+  id                  String             @id @default(cuid())
+  userId              String             @unique
+  age                 Int
+  gender              Gender?
+  heightCm            Decimal            @db.Decimal(5, 1)
+  startWeightKg       Decimal            @db.Decimal(5, 2)
+  targetWeightKg      Decimal            @db.Decimal(5, 2)
+  activityLevel       ActivityLevel
+  workoutsPerWeek     Int
+  dietaryPreference   DietaryPreference
+  monthlyFoodBudget   Decimal            @db.Decimal(10, 2)
+  mealsPerDay         Int
+  country             String             @default("India")
+  currency            String             @default("INR") @db.VarChar(3)
+  timezone            String             @default("Asia/Kolkata")
+  // Formula inputs (configurable per user)
+  calorieSurplus      Int                @default(400)
+  proteinPerKg        Decimal            @default(1.8) @db.Decimal(3, 1)
+  // Resulting daily targets. Recomputed from the formula unless targetsOverridden is true.
+  calorieTarget       Int
+  proteinTargetG      Int
+  carbsTargetG        Int
+  fatTargetG          Int
+  targetsOverridden   Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------- Nutrition ----------
+
+model Food {
+  id             String       @id @default(cuid())
+  /// null = shared catalogue food (seed). Otherwise a user's custom food.
+  userId         String?
+  /// Stable key for seed upserts. null for user-created foods.
+  seedKey        String?      @unique
+  name           String
+  nameNormalized String
+  category       FoodCategory
+  dietType       DietType
+  basis          ServingBasis
+  /// Grams (or ml) in one piece/serving. Required for PER_PIECE / PER_SERVING.
+  /// For PER_100G / PER_100ML it is the default serving size offered in the UI.
+  servingSize    Float
+  servingLabel   String?
+  calories       Float
+  proteinG       Float
+  carbsG         Float
+  fatG           Float
+  fiberG         Float?
+  source         String?
+  sourceUrl      String?
+  verified       Boolean      @default(false)
+  isSeed         Boolean      @default(false)
+  archivedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user      User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries   FoodEntry[]
+  purchases FoodPurchase[]
+
+  @@index([userId])
+  @@index([nameNormalized])
+}
+
+/// One meal slot on one day. Created lazily when the first entry is added.
+model Meal {
+  id        String    @id @default(cuid())
+  userId    String
+  date      DateTime  @db.Date
+  type      MealType
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries FoodEntry[]
+
+  @@unique([userId, date, type])
+  @@index([userId, date])
+}
+
+model FoodEntry {
+  id        String       @id @default(cuid())
+  userId    String
+  mealId    String
+  foodId    String
+  quantity  Float
+  unit      QuantityUnit
+  /// Resolved weight in grams/ml at the time of logging.
+  grams     Float
+  // Snapshot of computed nutrition so later edits to the Food don't rewrite history.
+  calories  Float
+  proteinG  Float
+  carbsG    Float
+  fatG      Float
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  food Food @relation(fields: [foodId], references: [id], onDelete: NoAction)
+
+  @@index([userId, createdAt])
+  @@index([mealId])
+  @@index([foodId])
+}
+
+// ---------- Weight ----------
+
+model WeightEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  weightKg  Decimal  @db.Decimal(5, 2)
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+// ---------- Workouts ----------
+
+model Exercise {
+  id          String      @id @default(cuid())
+  /// null = shared catalogue exercise (seed).
+  userId      String?
+  seedKey     String?     @unique
+  name        String
+  muscleGroup MuscleGroup
+  isSeed      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  user             User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutExercises WorkoutExercise[]
+  planExercises    WorkoutPlanExercise[]
+
+  @@index([userId])
+}
+
+model WorkoutPlan {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises WorkoutPlanExercise[]
+  workouts  Workout[]
+
+  @@index([userId])
+}
+
+model WorkoutPlanExercise {
+  id         String @id @default(cuid())
+  planId     String
+  exerciseId String
+  order      Int
+  targetSets Int
+  targetReps Int
+
+  plan     WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  exercise Exercise    @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
+
+  @@unique([planId, order])
+}
+
+model Workout {
+  id          String   @id @default(cuid())
+  userId      String
+  planId      String?
+  name        String
+  date        DateTime @db.Date
+  durationMin Int?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      WorkoutPlan?      @relation(fields: [planId], references: [id], onDelete: SetNull)
+  exercises WorkoutExercise[]
+
+  @@index([userId, date])
+}
+
+model WorkoutExercise {
+  id         String @id @default(cuid())
+  workoutId  String
+  exerciseId String
+  order      Int
+
+  workout  Workout      @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise Exercise     @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
+  sets     WorkoutSet[]
+
+  @@unique([workoutId, order])
+  @@index([exerciseId])
+}
+
+model WorkoutSet {
+  id                String @id @default(cuid())
+  workoutExerciseId String
+  setNumber         Int
+  reps              Int
+  weightKg          Decimal @db.Decimal(6, 2)
+
+  workoutExercise WorkoutExercise @relation(fields: [workoutExerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([workoutExerciseId, setNumber])
+}
+
+// ---------- Budget ----------
+
+model FoodPurchase {
+  id          String       @id @default(cuid())
+  userId      String
+  /// Optional link to a food so cost per gram of protein can be computed.
+  foodId      String?
+  productName String
+  category    FoodCategory
+  quantity    Float
+  unit        QuantityUnit
+  price       Decimal      @db.Decimal(10, 2)
+  purchasedOn DateTime     @db.Date
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  food Food? @relation(fields: [foodId], references: [id], onDelete: SetNull)
+
+  @@index([userId, purchasedOn])
+}
+
+model MonthlyBudget {
+  id        String   @id @default(cuid())
+  userId    String
+  /// First day of the month.
+  month     DateTime @db.Date
+  amount    Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
+}
+
+// ---------- Journal ----------
+
+model FoodJournal {
+  id        String     @id @default(cuid())
+  userId    String
+  date      DateTime   @db.Date
+  mealTime  String     @db.VarChar(5) // "HH:MM"
+  foods     String
+  /// 1-5 self-reported scales
+  appetite  Int
+  fullness  Int
+  energy    Int
+  tolerance Tolerance
+  notes     String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+// ---------- AI Coach ----------
+
+model AIConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AIMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AIMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  /// Denormalised for rate limiting and scoping.
+  userId         String
+  role           AIRole
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([userId, role, createdAt])
+}

@@ -1,0 +1,26 @@
+import type { MuscleGroup } from "../../src/lib/generated/prisma/enums";
+
+export const SEED_EXERCISES: { seedKey: string; name: string; muscleGroup: MuscleGroup }[] = [
+  { seedKey: "bench-press", name: "Bench press", muscleGroup: "CHEST" },
+  { seedKey: "incline-db-press", name: "Incline dumbbell press", muscleGroup: "CHEST" },
+  { seedKey: "push-up", name: "Push-up", muscleGroup: "CHEST" },
+  { seedKey: "deadlift", name: "Deadlift", muscleGroup: "BACK" },
+  { seedKey: "barbell-row", name: "Barbell row", muscleGroup: "BACK" },
+  { seedKey: "lat-pulldown", name: "Lat pulldown", muscleGroup: "BACK" },
+  { seedKey: "pull-up", name: "Pull-up", muscleGroup: "BACK" },
+  { seedKey: "overhead-press", name: "Overhead press", muscleGroup: "SHOULDERS" },
+  { seedKey: "lateral-raise", name: "Lateral raise", muscleGroup: "SHOULDERS" },
+  { seedKey: "face-pull", name: "Face pull", muscleGroup: "SHOULDERS" },
+  { seedKey: "barbell-curl", name: "Barbell curl", muscleGroup: "ARMS" },
+  { seedKey: "hammer-curl", name: "Hammer curl", muscleGroup: "ARMS" },
+  { seedKey: "triceps-pushdown", name: "Triceps pushdown", muscleGroup: "ARMS" },
+  { seedKey: "dips", name: "Dips", muscleGroup: "ARMS" },
+  { seedKey: "back-squat", name: "Back squat", muscleGroup: "LEGS" },
+  { seedKey: "romanian-deadlift", name: "Romanian deadlift", muscleGroup: "LEGS" },
+  { seedKey: "leg-press", name: "Leg press", muscleGroup: "LEGS" },
+  { seedKey: "walking-lunge", name: "Walking lunge", muscleGroup: "LEGS" },
+  { seedKey: "calf-raise", name: "Standing calf raise", muscleGroup: "LEGS" },
+  { seedKey: "plank", name: "Plank (seconds as reps)", muscleGroup: "CORE" },
+  { seedKey: "hanging-leg-raise", name: "Hanging leg raise", muscleGroup: "CORE" },
+  { seedKey: "cable-crunch", name: "Cable crunch", muscleGroup: "CORE" },
+];
