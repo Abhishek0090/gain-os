@@ -63,6 +63,7 @@ No variable has a `NEXT_PUBLIC_` prefix, so none of them reach the browser bundl
 | `npm run test:cleanup` | Delete accounts created by tests (`@test.gainos.local`) |
 | `npm run db:migrate` / `db:deploy` | Migrations in development / production |
 | `npm run db:seed` | Seed catalogue data and the demo account |
+| `npm run icons` | Re-render the PWA and Apple touch icons from the brand mark |
 
 ## Architecture
 
@@ -139,6 +140,29 @@ Light, dark and system themes. Colours are CSS variables in `src/app/globals.css
 - Protein = g/kg (default 1.8, configurable 0.8-3.0) x current weight
 - Fat = 25% of calories. Carbs = the remainder.
 - Users can switch to manual targets in Settings. Profile edits then leave those targets alone.
+
+## Installable app (PWA)
+
+GainOS installs to a phone home screen or desktop as a standalone app.
+
+| Piece | File |
+| --- | --- |
+| Web app manifest (name, colours, icons, shortcuts to Diary, Weight and Workouts) | `src/app/manifest.ts` |
+| Icons, including a maskable one for Android | `public/icons/`, `src/app/apple-icon.png` (from `npm run icons`) |
+| Service worker | `public/sw.js`, registered by `src/components/layout/service-worker-register.tsx` |
+| Offline page | `public/offline.html` |
+| "Install app" button in the top bar and on sign-in pages | `src/components/layout/install-app-button.tsx`, `src/lib/pwa-install.ts` |
+
+The button shows only when installing is possible: in Chrome and Edge it opens the browser's install dialog, and on
+iPhone and iPad it explains Share, then Add to Home Screen. It hides once the app is installed. Firefox on desktop has
+no install support, so the button stays hidden there.
+
+The service worker caches only hashed build assets and the offline page. Pages, server actions and `/api` responses
+always go to the network and are never stored, so a shared device keeps no one's meals, weight or spending. Without a
+connection, a page load shows the offline page; nothing is queued for later. The worker is registered in production
+builds only (`npm run build && npm start`); `next dev` skips it. Installing needs HTTPS, which Vercel provides;
+`localhost` also counts as secure. On iOS, use Share, then Add to Home Screen. Bump `VERSION` in `public/sw.js` when
+its caching rules change.
 
 ## Sharing the project as scripts
 

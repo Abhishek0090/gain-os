@@ -174,3 +174,25 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Loading skeletons: stay hidden for the first 200ms so quick loads never flash a placeholder,
+ * then fade in and breathe slowly. Reduced-motion users get a static placeholder.
+ */
+@keyframes skeleton-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes skeleton-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@utility skeleton {
+  opacity: 0;
+  animation:
+    skeleton-in 300ms ease-out 200ms forwards,
+    skeleton-breathe 2s ease-in-out 500ms infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: skeleton-in 300ms ease-out 200ms forwards;
+  }
+}

@@ -1,4 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
+import { InstallAppButton } from "@/components/layout/install-app-button";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
@@ -30,7 +31,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <p className="relative text-xs text-sidebar-muted">General guidance only. Not a substitute for advice from a doctor or dietitian.</p>
       </section>
       <main className="relative flex items-center justify-center px-4 py-12 sm:px-8">
-        <ThemeToggle className="absolute top-4 right-4" />
+        <div className="absolute top-4 right-4 flex items-center gap-1.5">
+          <InstallAppButton />
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden"><Logo /></div>
           {children}

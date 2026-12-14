@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline · GainOS</title>
+    <script>
+      try {
+        var t = localStorage.getItem("gainos-theme");
+        if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
+    <style>
+      :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #64748b; --border: #e2e8f0; --primary: #1f9a57; }
+      .dark { --bg: #0e1424; --card: #161e31; --fg: #e2e8f0; --muted: #94a3b8; --border: #26304a; --primary: #34c27a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--fg);
+        font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 420px; width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 32px; text-align: center; }
+      .mark { width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 18px; background: var(--primary); display: grid; place-items: center; }
+      h1 { margin: 0 0 8px; font-size: 1.375rem; }
+      p { margin: 0 0 24px; color: var(--muted); line-height: 1.55; }
+      button { font: inherit; font-weight: 600; height: 44px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--primary); color: #fff; cursor: pointer; }
+      button:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />
+        </svg>
+      </div>
+      <h1>You're offline</h1>
+      <p>GainOS needs a connection to load and save your records. Nothing you logged is lost. Reconnect and try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      addEventListener("online", function () { location.reload(); });
+    </script>
+  </body>
+</html>

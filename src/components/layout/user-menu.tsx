@@ -53,5 +53,5 @@ export async function UserMenu() {
 }
 
 export function UserMenuSkeleton() {
-  return <div className="size-11 animate-pulse rounded-full bg-muted" aria-hidden />;
+  return <div className="size-11 skeleton rounded-full bg-muted" aria-hidden />;
 }

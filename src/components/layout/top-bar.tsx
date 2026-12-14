@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { InstallAppButton } from "./install-app-button";
 import { MobileNav } from "./mobile-nav";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
@@ -10,6 +11,7 @@ export function TopBar() {
       <MobileNav />
       <Logo href="/dashboard" className="lg:hidden" />
       <div className="ml-auto flex items-center gap-1.5">
+        <InstallAppButton />
         <ThemeToggle />
         <Suspense fallback={<UserMenuSkeleton />}>
           <UserMenu />

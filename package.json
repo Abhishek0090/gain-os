@@ -19,7 +19,8 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "test:cleanup": "tsx scripts/cleanup-test-users.ts",
-    "share": "tsx scripts/share/index.ts"
+    "share": "tsx scripts/share/index.ts",
+    "icons": "tsx scripts/generate-pwa-icons.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
@@ -62,6 +63,7 @@
     "fflate": "^0.8.4",
     "ignore": "^7.0.17",
     "prisma": "^7.10.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

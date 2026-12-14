@@ -44,6 +44,6 @@ function redirect(base: URL, path: string) {
 }
 
 export const config = {
-  // Skip Auth.js endpoints, Next internals and static files.
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|txt)$).*)"],
+  // Skip Auth.js endpoints, Next internals, static files and the public PWA files.
+  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline\\.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|txt)$).*)"],
 };
